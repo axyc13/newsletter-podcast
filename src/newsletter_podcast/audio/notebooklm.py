@@ -39,8 +39,8 @@ class NotebookLMAudioGenerator:
         out = self.cfg.output_dir / f"episode-{week_of.isoformat()}.mp3"
         out.parent.mkdir(parents=True, exist_ok=True)
         instructions = (
-            "Turn this week's newsletters into a friendly, factual two-host podcast "
-            "briefing. Cover every story in the source, be specific, skip sponsor "
+            "Turn this week's newsletters into a weekly recap "
+            "briefing. Do not try find an overarching story, just cover the stories as they come, like the news. Cover every story in the source, be specific, skip sponsor "
             f"reads and filler, keep it under {self.cfg.audio_max_minutes} minutes."
         )
 

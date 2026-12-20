@@ -1,11 +1,10 @@
 # Weekly Newsletter Podcast
 
-Turn a week of newsletters into one podcast episode — hands-free.
+Turn a week of newsletters into one podcast episode, delivered to your gmail.
 
 Every Sunday it collects everything filed under a Gmail label, strips the
 boilerplate, merges the issues into a single document, has NotebookLM record a
-conversational overview, and emails you the MP3. When anything fails, you get
-an email naming the failing step instead of a silent miss.
+conversational overview, and emails you the MP3.
 
 ```
 Gmail label "Newsletter"
@@ -45,8 +44,7 @@ State (processed message IDs + episode lifecycle) lives in `state.db`
 - Python 3.10+
 - A Gmail account and a free Google Cloud project (Gmail + Drive APIs)
 - A [NotebookLM](https://notebooklm.google.com/) account — audio uses the
-  unofficial [`notebooklm-py`](https://pypi.org/project/notebooklm-py/) client,
-  which needs a re-login every few weeks
+  unofficial [`notebooklm-py`](https://pypi.org/project/notebooklm-py/) client.
 
 ## Project layout
 
@@ -80,7 +78,7 @@ python3 -m venv .venv
 
 ### 2. Google Cloud (Gmail + Drive APIs)
 
-1. [console.cloud.google.com](https://console.cloud.google.com) → create project `newsletter-podcast`.
+1. [console.cloud.google.com](https://console.cloud.google.com) → create a personal mode project `newsletter-podcast`.
 2. **APIs & Services → Library** → enable **Gmail API** and **Google Drive API**.
 3. **APIs & Services → OAuth consent screen** → External → fill in a name, your
    support email, and add your Google account under **Test users**.
@@ -148,7 +146,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.andrew.newsletterpod
 
 The job runs `scripts/run-weekly.sh`, not the console script directly. The
 pipeline's own failure email can only fire once Python has started, so the
-wrapper reports the failures that happen *before* that: a missing venv, a broken
+wrapper reports the failures that happen _before_ that: a missing venv, a broken
 shebang, a permission error. Without it those die silently — no `run.log` entry
 and no email.
 
@@ -175,7 +173,7 @@ triggers and `RunAtLoad` exist to catch up. All of them are safe to run
 repeatedly: a run for a week that is already `sent` exits immediately.
 
 The one thing the schedule cannot fix by itself is the Google credential: while
-the OAuth consent screen stays in *Testing*, the refresh token dies after 7 days,
+the OAuth consent screen stays in _Testing_, the refresh token dies after 7 days,
 so re-arm it weekly with `scripts/reauth.sh` (see Troubleshooting).
 
 Adjust the `Label`, paths and times inside the plist if you fork it, and keep
@@ -190,15 +188,15 @@ an equivalent crontab entry works the same way:
 
 ## Troubleshooting (expect a weekly re-auth while in Testing mode)
 
-| Symptom                                                      | Cause                             | Fix                                                                  |
-| ------------------------------------------------------------ | --------------------------------- | -------------------------------------------------------------------- |
-| Failure email at `generate` mentioning login/storage/cookies | NotebookLM cookies expired        | `.venv/bin/notebooklm login` then `.venv/bin/newsletter-podcast run` |
-| `Not authenticated yet` or `token is no longer usable`       | Google refresh token revoked/aged | `rm token.json && .venv/bin/newsletter-podcast auth`                 |
-| `invalid_grant: Token has been expired or revoked` at `fetch` | OAuth app still in **Testing** — Google kills those refresh tokens after 7 days (see below) | `scripts/reauth.sh` |
+| Symptom                                                       | Cause                             | Fix                                                                  |
+| ------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------- |
+| Failure email at `generate` mentioning login/storage/cookies  | NotebookLM cookies expired        | `.venv/bin/notebooklm login` then `.venv/bin/newsletter-podcast run` |
+| `Not authenticated yet` or `token is no longer usable`        | Google refresh token revoked/aged | `rm token.json && .venv/bin/newsletter-podcast auth`                 |
+| `invalid_grant: Token has been expired or revoked` at `fetch` | OAuth refresh token expired       | `scripts/reauth.sh`                                                  |
 | `Gmail label 'Newsletter' not found`                          | Label renamed                     | create/rename label or set `GMAIL_LABEL`                             |
 
 **Weekly re-auth (consent screen in Testing).** While the OAuth consent screen's
-publishing status is *Testing*, Google expires the refresh token after **7 days**,
+publishing status is _Testing_, Google expires the refresh token after **7 days**,
 so the pipeline needs re-consenting roughly weekly. One command does both halves:
 
 ```bash
@@ -207,24 +205,13 @@ scripts/reauth.sh      # re-auth (browser consent), then resume the pipeline
 
 It is safe at any time: `run` is idempotent, so a week that is already sent is a
 no-op, and re-authing mid-week never produces a second episode for the same week.
-In practice, re-auth on a **Saturday or Monday–Wednesday**: the resume step is
-then a no-op and the next Sunday 18:00 is still inside the 7-day window. (A
-Sunday-*morning* re-auth would build that week's episode from whatever has
-arrived so far, so avoid that unless you want it early.)
-The failure cannot be *emailed* when the Gmail credential is what broke, so
+The failure cannot be _emailed_ when the Gmail credential is what broke, so
 `scripts/run-weekly.sh` treats a `token.json` older than 6 days as the likely
 cause and raises a desktop notification: "Google token likely expired - run
 scripts/reauth.sh".
 
-If the weekly ritual gets old, publish the app instead: Google Cloud console →
-APIs & Services → OAuth consent screen → **Publish app**. Leaving it unverified is
-fine — you click through "Google hasn't verified this app → Advanced → Go to …"
-once per re-auth — and refresh tokens then stop expiring after 7 days. The
-app-domain fields it asks for (home page, privacy policy, authorised domains) can
-be left blank for a single-user app; they only matter for verification.
-
 You also get a failure email automatically on any error (it includes the step
-name and this fix). Failures that happen *before* Python starts (missing venv,
+name and this fix). Failures that happen _before_ Python starts (missing venv,
 permission errors) can't email — `scripts/run-weekly.sh` logs those to
 `logs/launchd.err.log` and raises a notification instead. Logs: `logs/run.log`
 (every run), `logs/launchd.*.log` (stdout/stderr of scheduled runs).
@@ -239,7 +226,7 @@ permission errors) can't email — `scripts/run-weekly.sh` logs those to
 | `AUDIO_BACKEND`      | `notebooklm`          | `dummy` = write placeholder file, no network |
 | `AUDIO_MAX_MINUTES`  | `15`                  | length hint in NotebookLM instructions       |
 | `RETENTION_EPISODES` | `10`                  | Drive files kept after pruning               |
-| `TRASH_INGESTED`     | `1`                   | `0` keeps ingested source emails              |
+| `TRASH_INGESTED`     | `1`                   | `0` keeps ingested source emails             |
 
 ## Design notes
 
